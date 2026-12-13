@@ -158,6 +158,7 @@ All form submissions automatically send formatted emails to `garagefixcare@gmail
 - **Breakpoints:** Mobile (<768px), Tablet (768-1024px), Desktop (>1024px)
 - **Touch-friendly interactions** for mobile devices
 - **Optimized layouts** for each screen size
+  <!-- Trigger Vercel deployment -->
 
 ## 🎯 Production Ready
 
