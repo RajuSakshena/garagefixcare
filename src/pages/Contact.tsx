@@ -1,19 +1,22 @@
+```tsx
 import React, { useState } from 'react';
-import { Phone, Mail, MapPin, Clock, Send } from 'lucide-react';
+import { Phone, MapPin, Clock, Send } from 'lucide-react';
 import SEOHelmet from '../components/SEOHelmet';
 import { openWhatsAppBooking } from '../utils/whatsapp';
 
 const Contact = () => {
   const [formData, setFormData] = useState({
     name: '',
-    email: '',
     phone: '',
     subject: '',
     message: ''
   });
+
   const [showSuccess, setShowSuccess] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -24,15 +27,21 @@ const Contact = () => {
     e.preventDefault();
     openWhatsAppBooking(formData);
     setShowSuccess(true);
-    setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
+
+    setFormData({
+      name: '',
+      phone: '',
+      subject: '',
+      message: ''
+    });
   };
 
   return (
     <>
-      <SEOHelmet 
+      <SEOHelmet
         title="Contact Garage Fix Care | Doorstep Bike & Car Service"
         description="Contact Garage Fix Care for doorstep bike and car repair in Noida, Delhi, Gurgaon and Ghaziabad. Call, WhatsApp or send a message — we reply fast."
-        keywords="contact garage fix care, bike mechanic contact, car mechanic contact, doorstep service booking, garage fix care phone number, garage fix care email"
+        keywords="contact garage fix care, bike mechanic contact, car mechanic contact, doorstep service booking, garage fix care phone number"
         canonical="https://www.garagefixcare.in/contact"
         robots="index, follow"
         og={{
@@ -59,7 +68,6 @@ const Contact = () => {
               "@type": "LocalBusiness",
               "name": "Garage Fix Care",
               "telephone": "+919540553759",
-            
               "areaServed": ["Noida", "Delhi", "Gurugram", "Ghaziabad"],
               "openingHours": "Mo-Su 07:00-23:00"
             }
@@ -68,13 +76,23 @@ const Contact = () => {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.garagefixcare.in/" },
-              { "@type": "ListItem", "position": 2, "name": "Contact", "item": "https://www.garagefixcare.in/contact" }
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "https://www.garagefixcare.in/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Contact",
+                "item": "https://www.garagefixcare.in/contact"
+              }
             ]
           }
         ]}
       />
-      
+
       <div className="min-h-screen">
         {/* Hero Section */}
         <main className="bg-slate-900 pt-[60px] sm:pt-[90px] lg:pt-[120px]">
@@ -82,10 +100,12 @@ const Contact = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="text-center">
                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">
-                  <span className="text-blue-600">Contact</span> <span className="text-orange-600">Us</span>
+                  <span className="text-blue-600">Contact</span>{' '}
+                  <span className="text-orange-600">Us</span>
                 </h1>
+
                 <p className="text-base sm:text-lg md:text-xl text-white max-w-3xl mx-auto">
-                  Get in touch with our team for questions, quotes, or to schedule 
+                  Get in touch with our team for questions, quotes, or to schedule
                   your mobile automotive service.
                 </p>
               </div>
@@ -97,6 +117,7 @@ const Contact = () => {
         <section className="py-8 sm:py-12 bg-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
+
               {/* Contact Info */}
               <div className="lg:col-span-1 space-y-6">
                 <div className="bg-sky-100 p-5 sm:p-6 rounded-lg shadow-md">
@@ -105,48 +126,67 @@ const Contact = () => {
                   </h2>
 
                   <div className="space-y-4 sm:space-y-6">
+
+                    {/* Phone */}
                     <div className="flex items-start gap-3 sm:gap-4">
                       <Phone className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500 mt-1" />
                       <div>
-                        <h3 className="font-semibold text-green-600 mb-1">Phone</h3>
-                        <p className="text-gray-900 text-sm sm:text-base">+919540553759</p>
-                        <p className="text-gray-900 text-xs sm:text-sm">Available 24/7 for emergencies</p>
+                        <h3 className="font-semibold text-green-600 mb-1">
+                          Phone
+                        </h3>
+                        <p className="text-gray-900 text-sm sm:text-base">
+                          +919540553759
+                        </p>
+                        <p className="text-gray-900 text-xs sm:text-sm">
+                          Available 24/7 for emergencies
+                        </p>
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <Mail className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500 mt-1" />
-                      <div>
-                        <h3 className="font-semibold text-green-600 mb-1">Email</h3>
-                        <p className="text-gray-900 text-sm sm:text-base">garagefixcare@gmail.com</p>
-                        <p className="text-gray-900 text-xs sm:text-sm">Response within 10 Mins</p>
-                      </div>
-                    </div>
-
+                    {/* Service Area */}
                     <div className="flex items-start gap-3 sm:gap-4">
                       <MapPin className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500 mt-1" />
                       <div>
-                        <h3 className="font-semibold text-green-600 mb-1">Service Area</h3>
-                        <p className="text-gray-900 text-sm sm:text-base">All Major Cities</p>
-                        <p className="text-gray-900 text-xs sm:text-sm">Within 80 km radius</p>
+                        <h3 className="font-semibold text-green-600 mb-1">
+                          Service Area
+                        </h3>
+                        <p className="text-gray-900 text-sm sm:text-base">
+                          All Major Cities
+                        </p>
+                        <p className="text-gray-900 text-xs sm:text-sm">
+                          Within 80 km radius
+                        </p>
                       </div>
                     </div>
 
+                    {/* Business Hours */}
                     <div className="flex items-start gap-3 sm:gap-4">
                       <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500 mt-1" />
                       <div>
-                        <h3 className="font-semibold text-green-600 mb-1">Business Hours</h3>
-                        <p className="text-gray-900 text-sm sm:text-base">Mon - Sunday: 7AM - 11PM</p>
-                        <p className="text-gray-900 text-xs sm:text-sm">Emergency service available 24/7</p>
+                        <h3 className="font-semibold text-green-600 mb-1">
+                          Business Hours
+                        </h3>
+                        <p className="text-gray-900 text-sm sm:text-base">
+                          Mon - Sunday: 7AM - 11PM
+                        </p>
+                        <p className="text-gray-900 text-xs sm:text-sm">
+                          Emergency service available 24/7
+                        </p>
                       </div>
                     </div>
+
                   </div>
 
+                  {/* Emergency Service */}
                   <div className="mt-6 sm:mt-8 p-4 sm:p-6 bg-sky-50 rounded-lg">
-                    <h3 className="font-semibold text-brandRed mb-2 text-sm sm:text-base">Emergency Service</h3>
+                    <h3 className="font-semibold text-brandRed mb-2 text-sm sm:text-base">
+                      Emergency Service
+                    </h3>
+
                     <p className="text-gray-900 text-xs sm:text-sm mb-2 sm:mb-3">
                       Need immediate assistance? Call our emergency line for 24/7 support.
                     </p>
+
                     <a
                       href="tel:+919540553759"
                       className="bg-brandRed text-white px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg font-medium hover:bg-orange-700 transition-colors duration-200 inline-block text-xs sm:text-sm"
@@ -160,8 +200,10 @@ const Contact = () => {
               {/* Contact Form */}
               <div className="lg:col-span-2">
                 <div className="bg-sky-100 p-6 sm:p-8 rounded-lg shadow-lg">
+
                   <h2 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6">
-                    <span className="text-green-600">Send Us</span> <span className="text-orange-600">a Message</span>
+                    <span className="text-green-600">Send Us</span>{' '}
+                    <span className="text-orange-600">a Message</span>
                   </h2>
 
                   {showSuccess && (
@@ -173,11 +215,18 @@ const Contact = () => {
                   )}
 
                   <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+
+                    {/* Name and Phone */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+
                       <div>
-                        <label htmlFor="name" className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2">
+                        <label
+                          htmlFor="name"
+                          className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2"
+                        >
                           Full Name *
                         </label>
+
                         <input
                           type="text"
                           id="name"
@@ -191,27 +240,13 @@ const Contact = () => {
                       </div>
 
                       <div>
-                        <label htmlFor="email" className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2">
-                          Email Address *
-                        </label>
-                        <input
-                          type="email"
-                          id="email"
-                          name="email"
-                          required
-                          value={formData.email}
-                          onChange={handleChange}
-                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
-                          placeholder="your@email.com"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                      <div>
-                        <label htmlFor="phone" className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2">
+                        <label
+                          htmlFor="phone"
+                          className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2"
+                        >
                           Phone Number
                         </label>
+
                         <input
                           type="tel"
                           id="phone"
@@ -223,32 +258,43 @@ const Contact = () => {
                         />
                       </div>
 
-                      <div>
-                        <label htmlFor="subject" className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2">
-                          Subject *
-                        </label>
-                        <select
-                          id="subject"
-                          name="subject"
-                          required
-                          value={formData.subject}
-                          onChange={handleChange}
-                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
-                        >
-                          <option value="">Select a subject</option>
-                          <option value="general-inquiry">General Inquiry</option>
-                          <option value="service-question">Service Question</option>
-                          <option value="pricing-quote">Pricing Quote</option>
-                          <option value="emergency-service">Emergency Service</option>
-                          <option value="feedback">Feedback</option>
-                        </select>
-                      </div>
                     </div>
 
+                    {/* Subject */}
                     <div>
-                      <label htmlFor="message" className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2">
+                      <label
+                        htmlFor="subject"
+                        className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2"
+                      >
+                        Subject *
+                      </label>
+
+                      <select
+                        id="subject"
+                        name="subject"
+                        required
+                        value={formData.subject}
+                        onChange={handleChange}
+                        className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                      >
+                        <option value="">Select a subject</option>
+                        <option value="general-inquiry">General Inquiry</option>
+                        <option value="service-question">Service Question</option>
+                        <option value="pricing-quote">Pricing Quote</option>
+                        <option value="emergency-service">Emergency Service</option>
+                        <option value="feedback">Feedback</option>
+                      </select>
+                    </div>
+
+                    {/* Message */}
+                    <div>
+                      <label
+                        htmlFor="message"
+                        className="block text-sm font-medium text-gray-900 mb-1 sm:mb-2"
+                      >
                         Message *
                       </label>
+
                       <textarea
                         id="message"
                         name="message"
@@ -261,17 +307,19 @@ const Contact = () => {
                       />
                     </div>
 
+                    {/* WhatsApp Submit */}
                     <button
                       type="submit"
-                      
-                      className="w-full bg-orange-600 text-white px-4 sm:px-6 py-3 sm:py-3 rounded-lg font-semibold hover:bg-orange-700 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
+                      className="w-full bg-orange-600 text-white px-4 sm:px-6 py-3 rounded-lg font-semibold hover:bg-orange-700 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
                     >
                       <Send className="h-5 w-5" />
                       Send via WhatsApp
                     </button>
+
                   </form>
                 </div>
               </div>
+
             </div>
           </div>
         </section>
@@ -281,3 +329,4 @@ const Contact = () => {
 };
 
 export default Contact;
+```
