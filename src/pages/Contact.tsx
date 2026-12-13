@@ -1,4 +1,4 @@
-```tsx
+
 import React, { useState } from 'react';
 import { Phone, MapPin, Clock, Send } from 'lucide-react';
 import SEOHelmet from '../components/SEOHelmet';
@@ -329,4 +329,4 @@ const Contact = () => {
 };
 
 export default Contact;
-```
+
