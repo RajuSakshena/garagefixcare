@@ -142,7 +142,7 @@ const Contact = () => {
                       <Mail className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500 mt-1" />
                       <div>
                         <h3 className="font-semibold text-green-600 mb-1">Email</h3>
-                        <p className="text-gray-900 text-sm sm:text-base">garagefixcare@gmail.com</p>
+                        <p className="text-gray-900 text-sm sm:text-base">support@gfc.com</p>
                         <p className="text-gray-900 text-xs sm:text-sm">Response within 10 Mins</p>
                       </div>
                     </div>
