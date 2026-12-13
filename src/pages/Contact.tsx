@@ -83,7 +83,7 @@ const Contact = () => {
               "@type": "LocalBusiness",
               "name": "Garage Fix Care",
               "telephone": "+919540553759",
-              "email": "garagefixcare@gmail.com",
+              "email": "support@gfc.com",
               "areaServed": ["Noida", "Delhi", "Gurugram", "Ghaziabad"],
               "openingHours": "Mo-Su 07:00-23:00"
             }
