@@ -1,50 +1,183 @@
+```js
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const app = fs.readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8');
-const sitemap = fs.readFileSync(path.join(root, 'public', 'sitemap.xml'), 'utf8');
-const routePatterns = [...app.matchAll(/<Route path="([^"]+)" element=\{<\w+\s*\/>\} \/>/g)]
+
+const app = fs.readFileSync(
+  path.join(root, 'src', 'App.tsx'),
+  'utf8'
+);
+
+const sitemap = fs.readFileSync(
+  path.join(root, 'public', 'sitemap.xml'),
+  'utf8'
+);
+
+// Extract routes from App.tsx
+const routePatterns = [
+  ...app.matchAll(/<Route path="([^"]+)" element=\{<\w+\s*\/>\} \/>/g)
+]
   .map((match) => match[1])
-  .map((route) => new RegExp(`^${route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:[^/]+/g, '[^/]+')}/?$`));
-const sitemapRoutes = [...sitemap.matchAll(/<loc>https:\/\/www\.garagefixcare\.in(\/[^<]*)?<\/loc>/g)]
-  .map((match) => match[1] || '/');
+  .map((route) =>
+    new RegExp(
+      `^${route
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/:[^/]+/g, '[^/]+')}/?$`
+    )
+  );
+
+// Extract URLs from sitemap
+const sitemapRoutes = [
+  ...sitemap.matchAll(
+    /<loc>https:\/\/www\.garagefixcare\.in(\/[^<]*)?<\/loc>/g
+  )
+].map((match) => match[1] || '/');
+
 const errors = [];
 const seen = new Set();
 
+// Helper: Extract an HTML attribute regardless of attribute order
+function getAttribute(tag, attribute) {
+  const regex = new RegExp(
+    `\\b${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
+    'i'
+  );
+
+  const match = tag.match(regex);
+
+  return match ? (match[1] ?? match[2]) : undefined;
+}
+
+// Helper: Extract a complete HTML tag by attribute
+function getTag(html, tagName, attribute, value) {
+  const tags = html.match(
+    new RegExp(`<${tagName}\\b[^>]*>`, 'gi')
+  ) || [];
+
+  return tags.find(
+    (tag) =>
+      getAttribute(tag, attribute)?.toLowerCase() === value.toLowerCase()
+  );
+}
+
+// Helper: Extract title
+function getTitle(html) {
+  const match = html.match(
+    /<title\b[^>]*>([\s\S]*?)<\/title>/i
+  );
+
+  if (!match) return undefined;
+
+  return match[1]
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .trim();
+}
+
+// Helper: Extract meta description
+function getDescription(html) {
+  const tag = getTag(html, 'meta', 'name', 'description');
+
+  return tag ? getAttribute(tag, 'content') : undefined;
+}
+
+// Helper: Extract canonical URL
+function getCanonical(html) {
+  const tag = getTag(html, 'link', 'rel', 'canonical');
+
+  return tag ? getAttribute(tag, 'href') : undefined;
+}
+
+// Validate every sitemap route
 for (const route of sitemapRoutes) {
-  if (seen.has(route)) errors.push(`Duplicate sitemap URL: ${route}`);
+  // Check duplicate URLs
+  if (seen.has(route)) {
+    errors.push(`Duplicate sitemap URL: ${route}`);
+  }
+
   seen.add(route);
+
+  // Check App.tsx route matching
   if (!routePatterns.some((pattern) => pattern.test(route))) {
     errors.push(`Sitemap URL is not matched by an App route: ${route}`);
     continue;
   }
 
+  // Resolve prerendered HTML
   const outputPath = route === '/'
     ? path.join(root, 'dist', 'index.html')
-    : path.join(root, 'dist', route.replace(/^\/+/, ''), 'index.html');
+    : path.join(
+        root,
+        'dist',
+        route.replace(/^\/+/, ''),
+        'index.html'
+      );
+
   if (!fs.existsSync(outputPath)) {
     errors.push(`Prerendered HTML missing: ${route}`);
     continue;
   }
-  const html = fs.readFileSync(outputPath, 'utf8');
-  const expectedCanonical = `https://www.garagefixcare.in${route}`;
-  const canonical = html.match(/<link\s+rel="canonical"\s+href="([^"]+)"/i)?.[1]
-    || html.match(/<link\s+href="([^"]+)"\s+rel="canonical"/i)?.[1];
-  const title = html.match(/<title>([\s\S]*?)<\/title>/i)?.[1];
-  const description = html.match(/<meta\s+name="description"\s+content="([^"]*)"/i)?.[1];
-  const h1Count = [...html.matchAll(/<h1\b/gi)].length;
 
-  if (canonical !== expectedCanonical) errors.push(`Canonical mismatch for ${route}: ${canonical || 'missing'}`);
-  if (!title || !title.trim()) errors.push(`Title missing for ${route}`);
-  if (!description || !description.trim()) errors.push(`Meta description missing for ${route}`);
-  if (h1Count !== 1) errors.push(`Expected one H1 in ${route}; found ${h1Count}`);
+  const html = fs.readFileSync(outputPath, 'utf8');
+
+  // Expected SEO values
+  const expectedCanonical = `https://www.garagefixcare.in${route}`;
+
+  // Extract SEO metadata
+  const canonical = getCanonical(html);
+  const title = getTitle(html);
+  const description = getDescription(html);
+
+  // Count H1 tags
+  const h1Count = [
+    ...html.matchAll(/<h1\b[^>]*>/gi)
+  ].length;
+
+  // Validate canonical
+  if (canonical !== expectedCanonical) {
+    errors.push(
+      `Canonical mismatch for ${route}: ${canonical || 'missing'}`
+    );
+  }
+
+  // Validate title
+  if (!title || !title.trim()) {
+    errors.push(`Title missing for ${route}`);
+  }
+
+  // Validate description
+  if (!description || !description.trim()) {
+    errors.push(`Meta description missing for ${route}`);
+  }
+
+  // Validate H1
+  if (h1Count !== 1) {
+    errors.push(
+      `Expected one H1 in ${route}; found ${h1Count}`
+    );
+  }
 }
 
-if (errors.length) {
-  console.error(`SEO validation failed with ${errors.length} issue(s):`);
-  for (const error of errors.slice(0, 80)) console.error(`- ${error}`);
+// Final validation result
+if (errors.length > 0) {
+  console.error(
+    `SEO validation failed with ${errors.length} issue(s):`
+  );
+
+  for (const error of errors.slice(0, 80)) {
+    console.error(`- ${error}`);
+  }
+
+  if (errors.length > 80) {
+    console.error(
+      `...and ${errors.length - 80} more issue(s).`
+    );
+  }
+
   process.exit(1);
 }
 
-console.log(`SEO validation passed: ${sitemapRoutes.length} sitemap URLs matched App routes; all prerendered pages have unique canonicals, titles, descriptions and one H1.`);
+console.log(
+  `SEO validation passed: ${sitemapRoutes.length} sitemap URLs matched App routes; all prerendered pages have unique canonicals, titles, descriptions and one H1.`
+);
+```
