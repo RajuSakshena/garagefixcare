@@ -1,39 +1,52 @@
-
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
+const appPath = path.join(root, 'src', 'App.tsx');
+const sitemapPath = path.join(root, 'public', 'sitemap.xml');
 
-// Read project files
-const app = fs.readFileSync(
-  path.join(root, 'src', 'App.tsx'),
-  'utf8'
-);
+if (!fs.existsSync(appPath) || !fs.existsSync(sitemapPath)) {
+  console.error('SEO validation could not start: required files are missing.');
+  process.exit(1);
+}
 
-const sitemap = fs.readFileSync(
-  path.join(root, 'public', 'sitemap.xml'),
-  'utf8'
-);
+const app = fs.readFileSync(appPath, 'utf8');
+const sitemap = fs.readFileSync(sitemapPath, 'utf8');
+
+// Escape special regex characters
+function escapeRegex(value) {
+  const special = '.^$*+?()[]{}|\\';
+
+  return value
+    .split('')
+    .map((character) =>
+      special.includes(character) ? '\\' + character : character
+    )
+    .join('');
+}
 
 // Extract routes from App.tsx
-const routePatterns = [
+const routeMatches = [
   ...app.matchAll(
-    /<Route path="([^"]+)" element=\{<\w+\s*\/>\} \/>/g
+    /<Route\s+path="([^"]+)"\s+element=\{<\w+\s*\/>\}\s*\/>/g
   )
-].map((match) => {
+];
+
+const routePatterns = routeMatches.map((match) => {
   const route = match[1];
 
-  const escapedRoute = route.replace(
-    /[.*+?^${}()|[\]\\]/g,
-    '\\$&'
-  );
+  if (route === '/') {
+    return new RegExp('^/?$');
+  }
 
-  const dynamicRoute = escapedRoute.replace(
-    /:[^/]+/g,
-    '[^/]+'
-  );
+  const pattern = route
+    .split('/')
+    .map((part) =>
+      part.startsWith(':') ? '[^/]+' : escapeRegex(part)
+    )
+    .join('/');
 
-  return new RegExp('^' + dynamicRoute + '/?$');
+  return new RegExp('^' + pattern + '/?$');
 });
 
 // Extract URLs from sitemap
@@ -46,29 +59,37 @@ const sitemapRoutes = [
 const errors = [];
 const seen = new Set();
 
-// Extract HTML attributes regardless of their order
-function getAttribute(tag, attribute) {
-  const regex = new RegExp(
-    '\\b' + attribute + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')',
-    'i'
-  );
+// Extract HTML attributes
+function getAttributes(tag) {
+  const attributes = {};
+  const regex = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
-  const match = tag.match(regex);
+  let match;
 
-  return match ? (match[1] ?? match[2]) : undefined;
+  while ((match = regex.exec(tag)) !== null) {
+    attributes[match[1].toLowerCase()] =
+      match[2] !== undefined ? match[2] : match[3];
+  }
+
+  return attributes;
 }
 
 // Find HTML tags by attribute
-function getTag(html, tagName, attribute, value) {
-  const tags = html.match(
-    new RegExp('<' + tagName + '\\b[^>]*>', 'gi')
-  ) || [];
+function findTag(html, tagName, attribute, expectedValue) {
+  const regex = new RegExp(
+    '<' + tagName + '\\b[^>]*>',
+    'gi'
+  );
+
+  const tags = html.match(regex) || [];
 
   return tags.find((tag) => {
-    const attributeValue = getAttribute(tag, attribute);
+    const attributes = getAttributes(tag);
 
-    return attributeValue &&
-      attributeValue.toLowerCase() === value.toLowerCase();
+    return (
+      (attributes[attribute] || '').toLowerCase() ===
+      expectedValue.toLowerCase()
+    );
   });
 }
 
@@ -78,61 +99,30 @@ function getTitle(html) {
     /<title\b[^>]*>([\s\S]*?)<\/title>/i
   );
 
-  if (!match) return undefined;
-
-  return match[1]
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .trim();
-}
-
-// Extract meta description
-function getDescription(html) {
-  const tag = getTag(
-    html,
-    'meta',
-    'name',
-    'description'
-  );
-
-  return tag
-    ? getAttribute(tag, 'content')
-    : undefined;
-}
-
-// Extract canonical URL
-function getCanonical(html) {
-  const tag = getTag(
-    html,
-    'link',
-    'rel',
-    'canonical'
-  );
-
-  return tag
-    ? getAttribute(tag, 'href')
+  return match
+    ? match[1].replace(/<!--[\s\S]*?-->/g, '').trim()
     : undefined;
 }
 
 // Validate sitemap routes
 for (const route of sitemapRoutes) {
 
-  // Check duplicate sitemap URLs
+  // Duplicate URL check
   if (seen.has(route)) {
-    errors.push(`Duplicate sitemap URL: ${route}`);
+    errors.push('Duplicate sitemap URL: ' + route);
   }
 
   seen.add(route);
 
-  // Check App.tsx route matching
+  // Route matching
   if (!routePatterns.some((pattern) => pattern.test(route))) {
     errors.push(
-      `Sitemap URL is not matched by an App route: ${route}`
+      'Sitemap URL is not matched by an App route: ' + route
     );
-
     continue;
   }
 
-  // Resolve prerendered HTML path
+  // Find prerendered HTML
   const outputPath = route === '/'
     ? path.join(root, 'dist', 'index.html')
     : path.join(
@@ -142,69 +132,81 @@ for (const route of sitemapRoutes) {
         'index.html'
       );
 
-  // Check whether prerendered HTML exists
   if (!fs.existsSync(outputPath)) {
-    errors.push(
-      `Prerendered HTML missing: ${route}`
-    );
-
+    errors.push('Prerendered HTML missing: ' + route);
     continue;
   }
 
-  // Read prerendered HTML
-  const html = fs.readFileSync(
-    outputPath,
-    'utf8'
-  );
+  const html = fs.readFileSync(outputPath, 'utf8');
 
-  // Expected canonical URL
+  // Expected canonical
   const expectedCanonical =
     'https://www.garagefixcare.in' + route;
 
-  // Extract SEO metadata
-  const canonical = getCanonical(html);
-  const title = getTitle(html);
-  const description = getDescription(html);
+  // Extract canonical
+  const canonicalTag = findTag(
+    html,
+    'link',
+    'rel',
+    'canonical'
+  );
 
-  // Count H1 tags
+  const canonical = canonicalTag
+    ? getAttributes(canonicalTag).href
+    : undefined;
+
+  // Extract title
+  const title = getTitle(html);
+
+  // Extract description
+  const descriptionTag = findTag(
+    html,
+    'meta',
+    'name',
+    'description'
+  );
+
+  const description = descriptionTag
+    ? getAttributes(descriptionTag).content
+    : undefined;
+
+  // Count H1
   const h1Count = [
     ...html.matchAll(/<h1\b[^>]*>/gi)
   ].length;
 
-  // Validate canonical
+  // Canonical validation
   if (canonical !== expectedCanonical) {
     errors.push(
-      `Canonical mismatch for ${route}: ${canonical || 'missing'}`
+      'Canonical mismatch for ' +
+      route +
+      ': ' +
+      (canonical || 'missing')
     );
   }
 
-  // Validate title
-  if (!title || !title.trim()) {
-    errors.push(
-      `Title missing for ${route}`
-    );
+  // Title validation
+  if (!title) {
+    errors.push('Title missing for ' + route);
   }
 
-  // Validate meta description
+  // Description validation
   if (!description || !description.trim()) {
-    errors.push(
-      `Meta description missing for ${route}`
-    );
+    errors.push('Meta description missing for ' + route);
   }
 
-  // Validate H1
+  // H1 validation
   if (h1Count !== 1) {
     errors.push(
-      `Expected one H1 in ${route}; found ${h1Count}`
+      'Expected one H1 in ' + route + '; found ' + h1Count
     );
   }
 }
 
-// Final validation result
+// Final result
 if (errors.length > 0) {
-
   console.error(
-    `SEO validation failed with ${errors.length} issue(s):`
+    'SEO validation failed with ' + errors.length + ' issue(s):'
   );
 
   for (const error of errors.slice(0, 80)) {
@@ -213,7 +215,7 @@ if (errors.length > 0) {
 
   if (errors.length > 80) {
     console.error(
-      `...and ${errors.length - 80} more issue(s).`
+      '...and ' + (errors.length - 80) + ' more issue(s).'
     );
   }
 
@@ -222,5 +224,7 @@ if (errors.length > 0) {
 
 // Build success
 console.log(
-  `SEO validation passed: ${sitemapRoutes.length} sitemap URLs matched App routes; all prerendered pages have valid canonicals, titles, descriptions and one H1.`
+  'SEO validation passed: ' +
+  sitemapRoutes.length +
+  ' sitemap URLs matched App routes; all prerendered pages have valid canonicals, titles, descriptions and one H1.'
 );
